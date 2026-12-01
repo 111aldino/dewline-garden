@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dewline Garden</title>
+<style>
+  :root {
+    --cream: #f6efdd;
+    --paper: #fffaf0;
+    --ink: #3b3126;
+    --sage: #7fa36a;
+    --sage-dark: #56744a;
+    --terra: #c46a3d;
+    --terra-dark: #9c4f28;
+    --soil: #8a6748;
+    --line: #d9c9a8;
+    --gold: #d9a441;
+    --sky: #bfe3ea;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9dfc6; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: flex; gap: 12px; width: 1280px; height: 720px; margin: 0 auto; padding: 10px; }
+  #stage { position: relative; width: 856px; height: 700px; flex: 0 0 856px; }
+  #garden { display: block; width: 856px; height: 700px; border: 3px solid var(--soil); border-radius: 14px; background: var(--sky); cursor: pointer; }
+  #panel { width: 388px; height: 700px; background: var(--paper); border: 2px solid var(--line); border-radius: 14px; padding: 9px 12px; overflow-y: auto; }
+  #panel h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+  #panel h1 .sub { display: block; font-size: 11px; font-weight: 600; color: var(--sage-dark); margin-top: 1px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badge { background: var(--cream); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .badge.gold { background: #fdf3d3; border-color: #e6cf8a; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--sage-dark); margin: 9px 0 4px; }
+  .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tools button, .seed-card button, .harvest-row button, .big-btn {
+    font: inherit; cursor: pointer; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  }
+  .tools button { padding: 5px 2px; font-size: 12px; font-weight: 700; }
+  .tools button.active { background: var(--sage); border-color: var(--sage-dark); color: #fff; }
+  .seed-list { display: flex; flex-direction: column; gap: 4px; }
+  .seed-card { display: flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); border-radius: 10px; padding: 3px 7px; background: #fff; cursor: pointer; }
+  .seed-card.selected { border-color: var(--terra); background: #fff4ea; box-shadow: 0 0 0 2px rgba(196,106,61,.25); }
+  .seed-dot { width: 20px; height: 20px; border-radius: 50%; flex: 0 0 20px; border: 2px solid rgba(0,0,0,.18); }
+  .seed-meta { flex: 1; min-width: 0; }
+  .seed-name { font-weight: 800; font-size: 12px; }
+  .seed-desc { font-size: 10.5px; color: #6d5f4c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seed-count { font-weight: 800; font-size: 13px; background: var(--cream); border-radius: 999px; padding: 2px 8px; }
+  .seed-card button, .harvest-row button { padding: 5px 9px; font-size: 12px; font-weight: 700; }
+  .seed-card button:hover, .harvest-row button:hover, .tools button:hover { filter: brightness(.97); }
+  .harvest-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 3px 2px; font-size: 12px; }
+  .meter { height: 14px; background: #e7ddc4; border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .meter > div { height: 100%; background: linear-gradient(90deg, #7db8d8, #3f87b8); width: 100%; transition: width .2s; }
+  .calendar { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
+  .cal-cell { height: 24px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font-size: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+  .cal-cell.past { background: #e3ecd8; color: var(--sage-dark); }
+  .cal-cell.today { background: var(--terra); color: #fff; border-color: var(--terra-dark); font-weight: 800; }
+  .cal-cell .wx { font-size: 8px; }
+  .big-btn { width: 100%; padding: 8px; font-size: 14px; font-weight: 800; background: var(--terra); border-color: var(--terra-dark); color: #fff; margin-top: 7px; }
+  .big-btn.secondary { background: var(--sage); border-color: var(--sage-dark); }
+  .hint { font-size: 11.5px; color: #6d5f4c; line-height: 1.45; }
+  #toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(59,49,38,.94); color: #fff7e8; padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90%; text-align: center; }
+  #toast.show { opacity: 1; }
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(59,49,38,.45); border-radius: 14px; }
+  .overlay.hidden { display: none; }
+  .card { background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 22px 26px; max-width: 520px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,.25); }
+  .card h2 { font-size: 28px; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 0 0 8px; }
+  .card p { font-size: 14px; line-height: 1.55; }
+  .grade { font-size: 56px; font-weight: 900; color: var(--terra); line-height: 1; }
+  .summary-list { text-align: left; font-size: 14px; line-height: 1.7; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="garden" width="856" height="700" aria-label="Dewline Garden beds"></canvas>
+    <div id="toast" role="status"></div>
+
+    <div id="title-screen" class="overlay">
+      <div class="card">
+        <h2>🌱 Dewline Garden</h2>
+        <p>Tend 24 beds through a 28-day season. Plant, water, harvest and sell —<br/>each crop pays on its own schedule, and the soil remembers yesterday.</p>
+        <p class="hint">Click a bed to use the tool · <b>1–4</b> tools · <b>Q/E</b> seeds · <b>Arrows/WASD</b> move · <b>Space</b> use tool · <b>N</b> end day · <b>M</b> mute<br/>Click the well (top right) to refill your watering can. Reach the coin goal before day 28 ends!</p>
+        <button id="start-btn" class="big-btn">Start Season</button>
+      </div>
+    </div>
+
+    <div id="summary-screen" class="overlay hidden">
+      <div class="card">
+        <h2 id="summary-title">Day Complete</h2>
+        <div id="summary-body" class="summary-list"></div>
+        <button id="summary-ok" class="big-btn secondary">Next Day</button>
+      </div>
+    </div>
+
+    <div id="end-screen" class="overlay hidden">
+      <div class="card">
+        <h2>Season Complete</h2>
+        <div id="end-grade" class="grade">A</div>
+        <p id="end-text"></p>
+        <button id="restart-btn" class="big-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div class="row">
+      <h1>Dewline Garden<span class="sub">28-day season · 24 beds</span></h1>
+      <button id="mute-btn" class="badge" title="Toggle sound (M)">🔊 Sound</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span id="coins" class="badge gold">🪙 0</span>
+      <span id="day-label" class="badge">Day 1 / 28</span>
+      <span id="goal-label" class="badge">Goal 400</span>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span id="weather-label" class="badge">☀️ Sunny</span>
+      <span id="forecast-label" class="badge">Tomorrow: ?</span>
+    </div>
+
+    <h2>Tools (1–4)</h2>
+    <div class="tools" id="tools">
+      <button data-tool="plant">🌱 Plant</button>
+      <button data-tool="water">💧 Water</button>
+      <button data-tool="harvest">🧺 Harvest</button>
+      <button data-tool="clear">⛏️ Clear</button>
+    </div>
+
+    <h2>Watering Can — click well to refill</h2>
+    <div class="meter"><div id="can-fill"></div></div>
+    <div class="row"><span id="can-label" class="hint">8 / 8</span><span class="hint">1 pour per bed</span></div>
+
+    <h2>Season Calendar</h2>
+    <div id="calendar" class="calendar"></div>
+
+    <h2>Seeds — click to select (Q/E)</h2>
+    <div id="seed-list" class="seed-list"></div>
+
+    <h2>Harvest Basket</h2>
+    <div id="harvest-list"></div>
+    <button id="sell-all" class="big-btn secondary">Sell All Harvest</button>
+
+    <button id="end-day" class="big-btn">🌙 End Day (N)</button>
+    <p class="hint" style="margin-top:8px">Tip: marigolds help neighbours grow faster. Tomatoes are thirsty but pay well. Prices drift every day — check the basket before selling. Wet soil stays wet overnight, but sunny days dry it out.</p>
+  </aside>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
